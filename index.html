@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Safetensors Index Map</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f7f2;
+        --panel: #ffffff;
+        --panel-strong: #f0f4ef;
+        --text: #1b211d;
+        --muted: #667068;
+        --line: #d9dfd8;
+        --accent: #0f766e;
+        --accent-2: #2563eb;
+        --accent-3: #b45309;
+        --accent-soft: #d9f2ed;
+        --shadow: 0 14px 35px rgba(30, 39, 33, 0.08);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background: var(--bg);
+        color: var(--text);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button,
+      input,
+      select {
+        font: inherit;
+      }
+
+      button {
+        min-height: 44px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--panel);
+        color: var(--text);
+        cursor: pointer;
+        padding: 0 12px;
+        touch-action: manipulation;
+      }
+
+      button.primary {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: #ffffff;
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        button:hover {
+          border-color: var(--accent);
+        }
+      }
+
+      button:active {
+        transform: scale(0.98);
+      }
+
+      input,
+      select {
+        min-height: 44px;
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: #ffffff;
+        color: var(--text);
+        padding: 0 10px;
+        font-size: 16px;
+        touch-action: manipulation;
+      }
+
+      .app {
+        min-height: 100dvh;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        border-bottom: 1px solid var(--line);
+        background: rgba(246, 247, 242, 0.94);
+        backdrop-filter: blur(14px);
+      }
+
+      .topbar-inner {
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 16px 20px;
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) auto;
+        gap: 16px;
+        align-items: center;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(22px, 2.4vw, 34px);
+        line-height: 1.05;
+        letter-spacing: 0;
+        text-wrap: balance;
+      }
+
+      .source {
+        margin-top: 6px;
+        color: var(--muted);
+        font-size: 13px;
+        overflow-wrap: anywhere;
+      }
+
+      .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+
+      main {
+        width: 100%;
+        max-width: 1440px;
+        margin: 0 auto;
+        padding: 22px 20px 36px;
+      }
+
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .metric {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .metric-label {
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0;
+      }
+
+      .metric-value {
+        margin-top: 8px;
+        font-size: clamp(22px, 3vw, 34px);
+        line-height: 1;
+        font-weight: 750;
+        overflow-wrap: anywhere;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.3fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .panel {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        box-shadow: var(--shadow);
+        min-width: 0;
+      }
+
+      .panel-header {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .panel-title {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.2;
+        text-wrap: balance;
+      }
+
+      .panel-meta {
+        color: var(--muted);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+
+      .panel-body {
+        padding: 14px 16px 16px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 16px;
+      }
+
+      .bar-list {
+        display: grid;
+        gap: 8px;
+        max-height: 600px;
+        overflow: auto;
+        padding-right: 4px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: minmax(128px, 170px) minmax(120px, 1fr) 62px;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+      }
+
+      .bar-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .bar-track {
+        height: 12px;
+        border-radius: 999px;
+        background: var(--panel-strong);
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        display: block;
+        height: 100%;
+        width: var(--w);
+        border-radius: inherit;
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      }
+
+      .bar-count {
+        color: var(--muted);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .matrix-wrap {
+        overflow: auto;
+      }
+
+      .matrix {
+        --cols: 1;
+        display: grid;
+        grid-template-columns: minmax(150px, 170px) repeat(var(--cols), minmax(30px, 1fr));
+        gap: 4px;
+        min-width: max-content;
+        align-items: center;
+      }
+
+      .matrix-head,
+      .matrix-corner,
+      .matrix-label,
+      .matrix-cell {
+        min-height: 28px;
+        border-radius: 4px;
+      }
+
+      .matrix-head,
+      .matrix-corner {
+        color: var(--muted);
+        font-size: 11px;
+        display: grid;
+        place-items: center;
+      }
+
+      .matrix-corner,
+      .matrix-label {
+        justify-content: start;
+        padding-left: 8px;
+      }
+
+      .matrix-label {
+        display: flex;
+        align-items: center;
+        color: var(--text);
+        background: var(--panel-strong);
+        font-size: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .matrix-cell {
+        border: 1px solid rgba(15, 118, 110, 0.08);
+        background: rgba(15, 118, 110, var(--a));
+      }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 12px;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .swatch {
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+
+      .layer-list {
+        display: grid;
+        gap: 8px;
+        max-height: 340px;
+        overflow: auto;
+        padding-right: 4px;
+      }
+
+      .layer-row {
+        display: grid;
+        grid-template-columns: 52px minmax(150px, 1fr) 64px;
+        gap: 10px;
+        align-items: center;
+        font-size: 12px;
+      }
+
+      .segment-bar {
+        height: 16px;
+        border-radius: 999px;
+        background: var(--panel-strong);
+        overflow: hidden;
+        display: flex;
+      }
+
+      .segment {
+        height: 100%;
+        width: var(--w);
+        min-width: 2px;
+        background: var(--c);
+      }
+
+      .filters {
+        display: grid;
+        grid-template-columns: minmax(220px, 1fr) minmax(150px, 210px) minmax(150px, 210px);
+        gap: 10px;
+      }
+
+      .table-wrap {
+        margin-top: 12px;
+        overflow: auto;
+        max-height: 520px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 760px;
+        font-size: 12px;
+      }
+
+      thead {
+        position: sticky;
+        top: 0;
+        background: var(--panel-strong);
+        z-index: 1;
+      }
+
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+
+      tbody tr:hover {
+        background: #f9faf8;
+      }
+
+      .mono {
+        font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      }
+
+      .status {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+        padding: 18px;
+        color: var(--muted);
+        box-shadow: var(--shadow);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 960px) {
+        .topbar-inner {
+          grid-template-columns: 1fr;
+        }
+
+        .actions {
+          justify-content: start;
+        }
+
+        .metrics,
+        .grid,
+        .filters {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div>
+            <h1>Safetensors Index Map</h1>
+            <div id="source" class="source">model.safetensors.index.json</div>
+          </div>
+          <div class="actions">
+            <button id="reload" type="button">Reload</button>
+            <button id="choose" class="primary" type="button">Choose JSON</button>
+            <input id="fileInput" class="hidden" type="file" accept=".json,application/json" />
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <div id="status" class="status" role="status">Loading model.safetensors.index.json...</div>
+
+        <section id="dashboard" class="hidden">
+          <div class="metrics" aria-label="Index totals">
+            <div class="metric">
+              <div class="metric-label">Tensors</div>
+              <div id="metricTensors" class="metric-value">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Shards</div>
+              <div id="metricShards" class="metric-value">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Parameters</div>
+              <div id="metricParams" class="metric-value">0</div>
+            </div>
+            <div class="metric">
+              <div class="metric-label">Total size</div>
+              <div id="metricSize" class="metric-value">0</div>
+            </div>
+          </div>
+
+          <div class="grid">
+            <div class="stack">
+              <section class="panel" aria-labelledby="shardsTitle">
+                <div class="panel-header">
+                  <h2 id="shardsTitle" class="panel-title">Shard distribution</h2>
+                  <span id="shardsMeta" class="panel-meta"></span>
+                </div>
+                <div class="panel-body">
+                  <div id="shardBars" class="bar-list"></div>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="groupsTitle">
+                <div class="panel-header">
+                  <h2 id="groupsTitle" class="panel-title">Module groups</h2>
+                  <span id="groupsMeta" class="panel-meta"></span>
+                </div>
+                <div class="panel-body">
+                  <div id="groupBars" class="bar-list"></div>
+                </div>
+              </section>
+            </div>
+
+            <div class="stack">
+              <section class="panel" aria-labelledby="matrixTitle">
+                <div class="panel-header">
+                  <h2 id="matrixTitle" class="panel-title">Shard x layer map</h2>
+                  <span id="matrixMeta" class="panel-meta"></span>
+                </div>
+                <div class="panel-body">
+                  <div class="matrix-wrap">
+                    <div id="matrix" class="matrix"></div>
+                  </div>
+                  <div class="legend">
+                    <span class="legend-item"><span class="swatch"></span>Tensor count intensity</span>
+                  </div>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="layersTitle">
+                <div class="panel-header">
+                  <h2 id="layersTitle" class="panel-title">Layers by group</h2>
+                  <span id="layersMeta" class="panel-meta"></span>
+                </div>
+                <div class="panel-body">
+                  <div id="layerBars" class="layer-list"></div>
+                  <div id="layerLegend" class="legend"></div>
+                </div>
+              </section>
+
+              <section class="panel" aria-labelledby="browserTitle">
+                <div class="panel-header">
+                  <h2 id="browserTitle" class="panel-title">Tensor browser</h2>
+                  <span id="browserMeta" class="panel-meta"></span>
+                </div>
+                <div class="panel-body">
+                  <div class="filters">
+                    <input
+                      id="search"
+                      type="search"
+                      placeholder="Search tensor name"
+                      aria-label="Search tensor name"
+                      autocomplete="off"
+                      spellcheck="false"
+                      data-lpignore="true"
+                      data-1p-ignore
+                    />
+                    <select id="shardFilter" aria-label="Shard filter"></select>
+                    <select id="groupFilter" aria-label="Group filter"></select>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Tensor</th>
+                          <th>Shard</th>
+                          <th>Layer</th>
+                          <th>Group</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tensorRows"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      const SOURCE_FILE = "model.safetensors.index.json";
+      const MAX_ROWS = 500;
+      const GROUP_COLORS = {
+        attention: "#2563eb",
+        mlp: "#0f766e",
+        layernorm: "#b45309",
+        embeddings: "#7c3aed",
+        lm_head: "#be123c",
+        final_norm: "#475569",
+        other: "#64748b",
+      };
+
+      const numberFormatter = new Intl.NumberFormat("en-US");
+      const compactFormatter = new Intl.NumberFormat("en-US", {
+        notation: "compact",
+        maximumFractionDigits: 2,
+      });
+
+      const state = {
+        entries: [],
+        summary: null,
+        query: "",
+        shard: "",
+        group: "",
+      };
+
+      const els = {
+        status: document.getElementById("status"),
+        dashboard: document.getElementById("dashboard"),
+        source: document.getElementById("source"),
+        reload: document.getElementById("reload"),
+        choose: document.getElementById("choose"),
+        fileInput: document.getElementById("fileInput"),
+        metricTensors: document.getElementById("metricTensors"),
+        metricShards: document.getElementById("metricShards"),
+        metricParams: document.getElementById("metricParams"),
+        metricSize: document.getElementById("metricSize"),
+        shardsMeta: document.getElementById("shardsMeta"),
+        groupsMeta: document.getElementById("groupsMeta"),
+        layersMeta: document.getElementById("layersMeta"),
+        matrixMeta: document.getElementById("matrixMeta"),
+        browserMeta: document.getElementById("browserMeta"),
+        shardBars: document.getElementById("shardBars"),
+        groupBars: document.getElementById("groupBars"),
+        layerBars: document.getElementById("layerBars"),
+        layerLegend: document.getElementById("layerLegend"),
+        matrix: document.getElementById("matrix"),
+        search: document.getElementById("search"),
+        shardFilter: document.getElementById("shardFilter"),
+        groupFilter: document.getElementById("groupFilter"),
+        tensorRows: document.getElementById("tensorRows"),
+      };
+
+      els.reload.addEventListener("click", () => loadFromUrl());
+      els.choose.addEventListener("click", () => els.fileInput.click());
+      els.fileInput.addEventListener("change", loadFromFile);
+      els.search.addEventListener("input", () => {
+        state.query = els.search.value.trim().toLowerCase();
+        renderTable();
+      });
+      els.shardFilter.addEventListener("change", () => {
+        state.shard = els.shardFilter.value;
+        renderTable();
+      });
+      els.groupFilter.addEventListener("change", () => {
+        state.group = els.groupFilter.value;
+        renderTable();
+      });
+
+      loadFromUrl();
+
+      async function loadFromUrl() {
+        showStatus(`Loading ${SOURCE_FILE}...`);
+        try {
+          const response = await fetch(SOURCE_FILE, { cache: "no-store" });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          const data = await response.json();
+          ingest(data, SOURCE_FILE);
+        } catch (error) {
+          showStatus(
+            `Could not load ${SOURCE_FILE}. Run a local server or use Choose JSON. ${error.message}`
+          );
+        }
+      }
+
+      function loadFromFile(event) {
+        const [file] = event.target.files;
+        if (!file) return;
+
+        showStatus(`Loading ${file.name}...`);
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            ingest(JSON.parse(reader.result), file.name);
+          } catch (error) {
+            showStatus(`Invalid JSON. ${error.message}`);
+          }
+        };
+        reader.onerror = () => showStatus(`Could not read ${file.name}.`);
+        reader.readAsText(file);
+      }
+
+      function ingest(data, sourceName) {
+        if (!data || typeof data !== "object" || !data.weight_map) {
+          showStatus("JSON does not contain a weight_map object.");
+          return;
+        }
+
+        showStatus("Building view...");
+        requestAnimationFrame(() => {
+          const summary = summarize(data);
+          state.entries = summary.entries;
+          state.summary = summary;
+          state.query = "";
+          state.shard = "";
+          state.group = "";
+
+          els.source.textContent = sourceName;
+          els.search.value = "";
+          render(summary);
+          els.status.classList.add("hidden");
+          els.dashboard.classList.remove("hidden");
+        });
+      }
+
+      function summarize(data) {
+        const shardMap = new Map();
+        const groupMap = new Map();
+        const layerMap = new Map();
+        const matrixMap = new Map();
+        const entries = [];
+
+        for (const [tensor, shard] of Object.entries(data.weight_map)) {
+          const layer = getLayer(tensor);
+          const group = getGroup(tensor);
+          const entry = { tensor, shard, layer, group };
+          entries.push(entry);
+
+          const shardStats = getOrCreate(shardMap, shard, () => ({
+            name: shard,
+            count: 0,
+            layers: new Set(),
+          }));
+          shardStats.count += 1;
+          if (layer !== null) shardStats.layers.add(layer);
+
+          const groupStats = getOrCreate(groupMap, group, () => ({
+            name: group,
+            count: 0,
+          }));
+          groupStats.count += 1;
+
+          if (layer !== null) {
+            const layerStats = getOrCreate(layerMap, layer, () => ({
+              name: layer,
+              count: 0,
+              groups: new Map(),
+            }));
+            layerStats.count += 1;
+            layerStats.groups.set(group, (layerStats.groups.get(group) || 0) + 1);
+
+            const matrixKey = `${shard}|${layer}`;
+            matrixMap.set(matrixKey, (matrixMap.get(matrixKey) || 0) + 1);
+          }
+        }
+
+        const shardStats = [...shardMap.values()].sort((a, b) =>
+          a.name.localeCompare(b.name, undefined, { numeric: true })
+        );
+        const groupStats = [...groupMap.values()].sort((a, b) => b.count - a.count);
+        const layerStats = [...layerMap.values()].sort((a, b) => a.name - b.name);
+        const maxShardCount = Math.max(...shardStats.map((item) => item.count), 1);
+        const maxGroupCount = Math.max(...groupStats.map((item) => item.count), 1);
+        const maxLayerCount = Math.max(...layerStats.map((item) => item.count), 1);
+        const maxMatrixCount = Math.max(...matrixMap.values(), 1);
+
+        return {
+          metadata: data.metadata || {},
+          entries,
+          shardStats,
+          groupStats,
+          layerStats,
+          matrixMap,
+          maxShardCount,
+          maxGroupCount,
+          maxLayerCount,
+          maxMatrixCount,
+        };
+      }
+
+      function render(summary) {
+        renderMetrics(summary);
+        renderOptions(summary);
+        renderBars(
+          els.shardBars,
+          summary.shardStats,
+          summary.maxShardCount,
+          "shard"
+        );
+        renderBars(
+          els.groupBars,
+          summary.groupStats,
+          summary.maxGroupCount,
+          "group"
+        );
+        renderMatrix(summary);
+        renderLayers(summary);
+        renderTable();
+
+        els.shardsMeta.textContent = `${summary.shardStats.length} files`;
+        els.groupsMeta.textContent = `${summary.groupStats.length} groups`;
+        els.layersMeta.textContent = `${summary.layerStats.length} layers`;
+        els.matrixMeta.textContent = `${summary.shardStats.length} x ${summary.layerStats.length}`;
+      }
+
+      function renderMetrics(summary) {
+        els.metricTensors.textContent = numberFormatter.format(summary.entries.length);
+        els.metricShards.textContent = numberFormatter.format(summary.shardStats.length);
+        els.metricParams.textContent = formatOptionalNumber(
+          summary.metadata.total_parameters
+        );
+        els.metricSize.textContent = formatBytes(summary.metadata.total_size);
+      }
+
+      function renderOptions(summary) {
+        fillSelect(
+          els.shardFilter,
+          "All shards",
+          summary.shardStats.map((item) => item.name)
+        );
+        fillSelect(
+          els.groupFilter,
+          "All groups",
+          summary.groupStats.map((item) => item.name)
+        );
+      }
+
+      function renderBars(target, items, maxCount, type) {
+        const fragment = document.createDocumentFragment();
+        target.replaceChildren();
+
+        for (const item of items) {
+          const row = document.createElement("div");
+          row.className = "bar-row";
+
+          const label = document.createElement("div");
+          label.className = "bar-label mono";
+          label.title = item.name;
+          label.textContent = item.name;
+
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const fill = document.createElement("span");
+          fill.className = "bar-fill";
+          fill.style.setProperty("--w", `${(item.count / maxCount) * 100}%`);
+          if (type === "group") {
+            fill.style.background = GROUP_COLORS[item.name] || GROUP_COLORS.other;
+          }
+          track.append(fill);
+
+          const count = document.createElement("div");
+          count.className = "bar-count";
+          count.textContent = compactFormatter.format(item.count);
+
+          row.append(label, track, count);
+          fragment.append(row);
+        }
+
+        target.append(fragment);
+      }
+
+      function renderMatrix(summary) {
+        const layers = summary.layerStats.map((item) => item.name);
+        const matrix = els.matrix;
+        matrix.replaceChildren();
+        matrix.style.setProperty("--cols", Math.max(layers.length, 1));
+
+        const corner = document.createElement("div");
+        corner.className = "matrix-corner";
+        corner.textContent = "Shard / Layer";
+        matrix.append(corner);
+
+        for (const layer of layers) {
+          const head = document.createElement("div");
+          head.className = "matrix-head mono";
+          head.textContent = layer;
+          matrix.append(head);
+        }
+
+        for (const shard of summary.shardStats) {
+          const label = document.createElement("div");
+          label.className = "matrix-label mono";
+          label.title = shard.name;
+          label.textContent = compactShardName(shard.name);
+          matrix.append(label);
+
+          for (const layer of layers) {
+            const count = summary.matrixMap.get(`${shard.name}|${layer}`) || 0;
+            const cell = document.createElement("div");
+            cell.className = "matrix-cell";
+            const opacity =
+              count === 0 ? 0.04 : 0.16 + (count / summary.maxMatrixCount) * 0.82;
+            cell.style.setProperty("--a", opacity.toFixed(3));
+            cell.title = `${shard.name}, layer ${layer}: ${numberFormatter.format(
+              count
+            )} tensors`;
+            matrix.append(cell);
+          }
+        }
+      }
+
+      function renderLayers(summary) {
+        els.layerBars.replaceChildren();
+        els.layerLegend.replaceChildren();
+        const groups = summary.groupStats.map((item) => item.name);
+        const visibleGroups = groups.slice(0, 8);
+
+        for (const group of visibleGroups) {
+          const legend = document.createElement("span");
+          legend.className = "legend-item";
+          const swatch = document.createElement("span");
+          swatch.className = "swatch";
+          swatch.style.background = GROUP_COLORS[group] || GROUP_COLORS.other;
+          const label = document.createElement("span");
+          label.textContent = group;
+          legend.append(swatch, label);
+          els.layerLegend.append(legend);
+        }
+
+        const fragment = document.createDocumentFragment();
+        for (const layer of summary.layerStats) {
+          const row = document.createElement("div");
+          row.className = "layer-row";
+
+          const label = document.createElement("div");
+          label.className = "mono";
+          label.textContent = `L${layer.name}`;
+
+          const bar = document.createElement("div");
+          bar.className = "segment-bar";
+          for (const group of visibleGroups) {
+            const count = layer.groups.get(group) || 0;
+            if (count === 0) continue;
+            const segment = document.createElement("span");
+            segment.className = "segment";
+            segment.style.setProperty("--w", `${(count / layer.count) * 100}%`);
+            segment.style.setProperty(
+              "--c",
+              GROUP_COLORS[group] || GROUP_COLORS.other
+            );
+            segment.title = `Layer ${layer.name}, ${group}: ${numberFormatter.format(
+              count
+            )}`;
+            bar.append(segment);
+          }
+
+          const count = document.createElement("div");
+          count.className = "bar-count";
+          count.textContent = compactFormatter.format(layer.count);
+
+          row.append(label, bar, count);
+          fragment.append(row);
+        }
+        els.layerBars.append(fragment);
+      }
+
+      function renderTable() {
+        const query = state.query;
+        const shard = state.shard;
+        const group = state.group;
+        const rows = [];
+        let matched = 0;
+
+        for (const entry of state.entries) {
+          if (shard && entry.shard !== shard) continue;
+          if (group && entry.group !== group) continue;
+          if (query && !entry.tensor.toLowerCase().includes(query)) continue;
+
+          matched += 1;
+          if (rows.length < MAX_ROWS) rows.push(entry);
+        }
+
+        els.tensorRows.replaceChildren();
+        const fragment = document.createDocumentFragment();
+        for (const entry of rows) {
+          const tr = document.createElement("tr");
+          tr.append(
+            tableCell(entry.tensor, "mono"),
+            tableCell(entry.shard, "mono"),
+            tableCell(entry.layer === null ? "-" : entry.layer, "mono"),
+            tableCell(entry.group)
+          );
+          fragment.append(tr);
+        }
+        els.tensorRows.append(fragment);
+        els.browserMeta.textContent = `${numberFormatter.format(
+          matched
+        )} matches, showing ${numberFormatter.format(rows.length)}`;
+      }
+
+      function tableCell(value, className = "") {
+        const td = document.createElement("td");
+        if (className) td.className = className;
+        td.textContent = value;
+        return td;
+      }
+
+      function fillSelect(select, label, values) {
+        select.replaceChildren();
+        const all = document.createElement("option");
+        all.value = "";
+        all.textContent = label;
+        select.append(all);
+
+        for (const value of values) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value;
+          select.append(option);
+        }
+      }
+
+      function getLayer(tensor) {
+        const match = tensor.match(/^model\.layers\.(\d+)\./);
+        return match ? Number(match[1]) : null;
+      }
+
+      function getGroup(tensor) {
+        if (tensor === "lm_head.weight" || tensor.startsWith("lm_head.")) {
+          return "lm_head";
+        }
+        if (tensor.startsWith("model.embed_tokens.")) {
+          return "embeddings";
+        }
+        if (tensor.startsWith("model.norm.")) {
+          return "final_norm";
+        }
+
+        const layerMatch = tensor.match(/^model\.layers\.\d+\.(.+)$/);
+        if (!layerMatch) return "other";
+
+        const rest = layerMatch[1];
+        if (rest.startsWith("self_attn.")) return "attention";
+        if (rest.startsWith("mlp.")) return "mlp";
+        if (rest.toLowerCase().includes("layernorm")) return "layernorm";
+        return rest.split(".")[0] || "other";
+      }
+
+      function getOrCreate(map, key, create) {
+        if (!map.has(key)) map.set(key, create());
+        return map.get(key);
+      }
+
+      function formatOptionalNumber(value) {
+        return typeof value === "number" ? compactFormatter.format(value) : "-";
+      }
+
+      function formatBytes(value) {
+        if (typeof value !== "number") return "-";
+        const units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        let size = value;
+        let unit = 0;
+        while (size >= 1024 && unit < units.length - 1) {
+          size /= 1024;
+          unit += 1;
+        }
+        return `${size.toFixed(size >= 10 || unit === 0 ? 1 : 2)} ${units[unit]}`;
+      }
+
+      function compactShardName(name) {
+        const match = name.match(/model-(\d+)-of-(\d+)/);
+        return match ? `${match[1]}/${match[2]}` : name;
+      }
+
+      function showStatus(message) {
+        els.status.textContent = message;
+        els.status.classList.remove("hidden");
+      }
+    </script>
+  </body>
+</html>
